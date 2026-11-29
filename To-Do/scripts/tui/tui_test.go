@@ -565,8 +565,139 @@ func TestDialogMouseClicks(t *testing.T) {
 }
 
 func TestSelectedRowKeepsColours(t *testing.T) {
-	row := listRow(30, ">", []seg{{"◐ ", sYel}, {"Task", sPlain}}, "01 Jan", sDim, true, false)
+	row := listRow(30, ">", []seg{{"◐ ", sBold}, {"Task", sPlain}}, "01 Jan", sDim, true, false)
 	if !strings.Contains(row, "\x1b[") || ansi.StringWidth(row) != 30 {
 		t.Errorf("width %d row %q", ansi.StringWidth(row), row)
+	}
+}
+
+func TestNoEqualsLineInDetails(t *testing.T) {
+	m := newTest(t)
+	lab := mkLabel(t, m, "Work")
+	p := mkTask(t, lab, "Task A", "", time.Now(), time.Now().Add(time.Hour), nil)
+	m.refresh()
+	check := func(when string) {
+		scr := strings.Join(screenText(m), "\n")
+		if strings.Contains(scr, "===") {
+			t.Errorf("%s: the === line must not show in Task Details", when)
+		}
+		if !strings.Contains(scr, "────") || !strings.Contains(scr, "• Start Time:") {
+			t.Errorf("%s: rule or fields missing", when)
+		}
+	}
+	check("no work log")
+	_ = addWorkLog(p, "first log")
+	m.refresh()
+	check("with work log")
+	// the bullets after the removed line must still be field lines
+	lines := m.dLines()
+	found := false
+	for _, l := range lines {
+		if l.field == "priority" {
+			found = true
+		}
+	}
+	if !found {
+		t.Error("fields after the rule lost their edit mapping")
+	}
+}
+
+func TestFunctionKeyBar(t *testing.T) {
+	for _, w := range []int{90, 120, 140, 200} {
+		m := newTest(t)
+		m.Update(tea.WindowSizeMsg{Width: w, Height: 40})
+		lines := screenText(m)
+		bar := lines[len(lines)-1]
+		if ansi.StringWidth(bar) != w {
+			t.Errorf("w=%d: bar is %d wide", w, ansi.StringWidth(bar))
+		}
+		var starts []int
+		for i := 1; i <= 10; i++ {
+			at := strings.Index(bar, "F"+string(rune('0'+i%10)))
+			if i == 10 {
+				at = strings.Index(bar, "F10")
+			}
+			if at < 0 {
+				t.Fatalf("w=%d: F%d missing in %q", w, i, bar)
+			}
+			starts = append(starts, ansi.StringWidth(bar[:at]))
+		}
+		for i := 1; i < len(starts); i++ {
+			if gap := starts[i] - starts[i-1]; gap < w/10 || gap > w/10+1 {
+				t.Errorf("w=%d: uneven spacing %v", w, starts)
+				break
+			}
+		}
+		for _, lb := range []string{"Add", "Sub", "Log", "Done", "Cancel", "Delete", "Agenda", "Reload", "Help", "Quit"} {
+			if !strings.Contains(bar, lb) {
+				t.Errorf("w=%d: label %q cut off in %q", w, lb, bar)
+			}
+		}
+	}
+}
+
+func TestFunctionKeyBarClicks(t *testing.T) {
+	m := newTest(t)
+	m.View()
+	y := m.usableH() - 1
+	cell := m.width / 10
+	m.Update(tea.MouseClickMsg{X: 8*cell + 3, Y: y, Button: tea.MouseLeft}) // F9
+	if _, ok := m.dlg.(*helpDialog); !ok {
+		t.Fatalf("F9 click opened %T", m.dlg)
+	}
+	m.dlg = nil
+	m.View()
+	_, cmd := m.Update(tea.MouseClickMsg{X: m.width - 3, Y: y, Button: tea.MouseLeft}) // F10
+	if !m.quitting || cmd == nil {
+		t.Error("F10 click should quit")
+	}
+}
+
+func TestAccentColour(t *testing.T) {
+	m := newTest(t)
+	mkLabel(t, m, "Work")
+	m.refresh()
+	if !strings.Contains(m.View().Content, "255;212;59") {
+		t.Error("focused panel should use the yellow accent")
+	}
+	t.Setenv("TODO_TUI_ACCENT", "#00ff88")
+	if c := accentColor(); c == nil {
+		t.Fatal("nil accent")
+	}
+	r, g, b, _ := accentColor().RGBA()
+	if r>>8 != 0 || g>>8 != 255 || b>>8 != 136 {
+		t.Errorf("accent override gave %d %d %d", r>>8, g>>8, b>>8)
+	}
+	t.Setenv("TODO_TUI_ACCENT", "nonsense")
+	r, g, b, _ = accentColor().RGBA()
+	if r>>8 != 255 || g>>8 != 212 || b>>8 != 59 {
+		t.Error("bad value should fall back to yellow")
+	}
+}
+
+func TestCompleteTaskHeadless(t *testing.T) {
+	dir := t.TempDir()
+	lab := filepath.Join(dir, "Work")
+	_ = os.MkdirAll(lab, 0755)
+	now := time.Now()
+	p := mkTask(t, lab, "Weekly", "1 week", now.Add(-time.Hour), now.Add(time.Hour), nil)
+	mkTask(t, p, "Child", "", now, now.Add(time.Hour), nil)
+	if err := completeTask(p); err != nil {
+		t.Fatal(err)
+	}
+	if st := readField(filepath.Join(lab, "DONE_Weekly"), "status"); st != "Completed" {
+		t.Errorf("closed status %q", st)
+	}
+	if _, err := os.Stat(filepath.Join(lab, "DONE_Weekly", "DONE_Child")); err != nil {
+		t.Error("sub-task should follow")
+	}
+	if readField(p, "status") != "Todo" || readField(p, "recurrence") != "1 week" {
+		t.Error("repeating task should get its next occurrence at the same path")
+	}
+	if completeTask(filepath.Join(dir, "nowhere")) == nil {
+		t.Error("a missing folder must be an error")
+	}
+	if completeTask(filepath.Join(lab, "DONE_Weekly")) == nil {
+		t.Error("an already closed task must be an error")
 	}
 }

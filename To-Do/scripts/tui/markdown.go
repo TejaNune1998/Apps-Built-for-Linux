@@ -31,7 +31,7 @@ func renderMD(md string, w int) []mdLine {
 		case strings.HasPrefix(ln, "### "):
 			section = "worklog"
 			t := strings.TrimPrefix(ln, "### ")
-			add(t, sCyanB.Render(t), "")
+			add(t, sBold.Render(t), "")
 		case strings.HasPrefix(ln, "## "):
 			t := strings.TrimPrefix(ln, "## ")
 			field := ""
@@ -43,11 +43,13 @@ func renderMD(md string, w int) []mdLine {
 			default:
 				section = "history"
 			}
-			add(t, sYelB.Underline(true).Render(t), field)
+			add(t, sUL.Render(t), field)
 		case ln == "===":
-			section = "after"
-			add(ln, sDim.Render(ln), "")
+			section = "after" // the line itself is not shown
 		case ln == "---":
+			if n := len(out); n > 0 && out[n-1].plain != "" {
+				add("", "", "")
+			}
 			r := strings.Repeat("─", maxInt(w-2, 4))
 			add(r, sDim.Render(r), "")
 		case strings.TrimSpace(ln) == "":

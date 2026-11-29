@@ -622,7 +622,7 @@ func (d *dtDialog) view(m *model) dview {
 	head := fmt.Sprintf("%s %d", d.day.Month(), d.day.Year())
 	hl := sBold
 	if d.fb == 0 {
-		hl = sYelB
+		hl = sAccB
 	}
 	left := []string{
 		hl.Render("◄ ") + hl.Render(fit(strings.Repeat(" ", maxInt((16-len(head))/2, 0))+head, 16)) + hl.Render(" ►"),
@@ -647,9 +647,9 @@ func (d *dtDialog) view(m *model) dview {
 			case day.Equal(d.day) && d.fb == 0:
 				txt = sBar.Render(txt)
 			case day.Equal(d.day):
-				txt = sCyanB.Render(txt)
+				txt = sTitle.Render(txt)
 			case day.Equal(today):
-				txt = sYelB.Underline(true).Render(txt)
+				txt = sUL.Render(txt)
 			case c >= 5:
 				txt = sRed.Render(txt)
 			}
@@ -670,7 +670,7 @@ func (d *dtDialog) view(m *model) dview {
 	box7 := func(val string, focused bool) (string, string, string) {
 		st := sPlain
 		if focused {
-			st = sYelB
+			st = sAccB
 		}
 		return st.Render("┌─────┐"), st.Render("│") + sBold.Render(fit("  "+val, 5)) + st.Render("│"), st.Render("└─────┘")
 	}
@@ -683,7 +683,7 @@ func (d *dtDialog) view(m *model) dview {
 	a1, a2, a3 := box7(ampm, d.fb == 3)
 	arrow := func(focused bool, ch string) string {
 		if focused {
-			return sYelB.Render(ch)
+			return sAccB.Render(ch)
 		}
 		return ch
 	}
@@ -875,7 +875,7 @@ func (d *agendaDialog) view(m *model) dview {
 	if len(d.items) > 0 {
 		count = fmt.Sprintf("   (%d/%d)", d.cur+1, len(d.items))
 	}
-	add(sDim.Render("Next 30 days.  ") + sGreen.Render("▶") + sDim.Render(" starts  ") + sYel.Render("■") + sDim.Render(" due") + sDim.Render(count))
+	add(sDim.Render("Next 30 days.  ") + sGreen.Render("▶") + sDim.Render(" starts  ") + sBold.Render("■") + sDim.Render(" due") + sDim.Render(count))
 	add("")
 	if len(d.items) == 0 {
 		add(sDim.Render("Nothing starts or is due in the next 30 days."))
@@ -885,13 +885,13 @@ func (d *agendaDialog) view(m *model) dview {
 	for i := d.off; i < minInt(len(d.rows), d.off+agendaRows); i++ {
 		r := d.rows[i]
 		if r.hdr {
-			add(sYelB.Underline(true).Render(r.text))
+			add(sUL.Render(r.text))
 			continue
 		}
 		it := d.items[r.idx]
 		glyph, gst, tag := "▶", sGreen, "Start"
 		if it.kind == "due" {
-			glyph, gst, tag = "■", sYel, "Due  "
+			glyph, gst, tag = "■", sBold, "Due  "
 			if it.overdue {
 				gst = sRed
 			}
@@ -965,11 +965,11 @@ func (d *helpDialog) view(m *model) dview {
 	pad := strings.Repeat(" ", dpad)
 	var lines []string
 	add := func(s string) { lines = append(lines, pad+s) }
-	kv := func(k, v string) { add(sYelB.Render(fit(k, 18)) + v) }
+	kv := func(k, v string) { add(sBold.Render(fit(k, 18)) + v) }
 	two := func(k1, v1, k2, v2 string) {
-		add(sYelB.Render(fit(k1, 5)) + fit(v1, 22) + sYelB.Render(fit(k2, 5)) + v2)
+		add(sBold.Render(fit(k1, 5)) + fit(v1, 22) + sBold.Render(fit(k2, 5)) + v2)
 	}
-	head := func(t string) { add(sYelB.Underline(true).Render(t)) }
+	head := func(t string) { add(sUL.Render(t)) }
 	add("")
 	head("Move")
 	kv("Tab / Shift+Tab", "Next / previous panel")
@@ -981,7 +981,7 @@ func (d *helpDialog) view(m *model) dview {
 	add("")
 	head("Function keys")
 	two("F1", "Add label / task", "F6", "Delete label")
-	two("F2", "Add sub-task", "F7", "Upcoming")
+	two("F2", "Add sub-task", "F7", "Upcoming agenda")
 	two("F3", "Add work log", "F8", "Reload")
 	two("F4", "Mark done", "F9", "This help")
 	two("F5", "Mark canceled", "F10", "Quit (also Esc, q)")

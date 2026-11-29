@@ -57,7 +57,7 @@ func (m *model) labelsPanel(l layout) []string {
 func statusGlyph(status string) (string, seg) {
 	switch status {
 	case "In Progress":
-		return "◐ ", seg{"◐ ", sYel}
+		return "◐ ", seg{"◐ ", sBold}
 	case "On Hold":
 		return "◼ ", seg{"◼ ", sRed}
 	}
@@ -104,9 +104,9 @@ func (m *model) tasksPanel(l layout) []string {
 				}
 			}
 			_, g := statusGlyph(r.e.status)
-			segs = []seg{{tree, sYel}, g, {r.e.title, sPlain}}
+			segs = []seg{{tree, sBold}, g, {r.e.title, sPlain}}
 			if r.e.repeat != "" {
-				segs = append(segs, seg{" ↻", sCyan})
+				segs = append(segs, seg{" ↻", sPlain})
 			}
 			var over bool
 			if right, over = shortDue(r.e); over {
@@ -116,7 +116,7 @@ func (m *model) tasksPanel(l layout) []string {
 			_, g := statusGlyph(r.e.status)
 			segs = []seg{{"      ", sPlain}, g, {r.e.title, sPlain}}
 			if r.e.repeat != "" {
-				segs = append(segs, seg{" ↻", sCyan})
+				segs = append(segs, seg{" ↻", sPlain})
 			}
 			var over bool
 			if right, over = shortDue(r.e); over {
@@ -127,7 +127,7 @@ func (m *model) tasksPanel(l layout) []string {
 			if m.closedOpen {
 				tree = "▾ "
 			}
-			segs = []seg{{tree, sYel}, {fmt.Sprintf("Completed & Canceled (%d)", r.count), sYelB}}
+			segs = []seg{{tree, sBold}, {fmt.Sprintf("Completed & Canceled (%d)", r.count), sBold}}
 		case rowClosed:
 			g := seg{"✓ ", sGreen}
 			if r.e.closed == "CANCEL" {
@@ -237,11 +237,11 @@ func (m *model) countsPanel(l layout) []string {
 	}
 	lines := []string{
 		"",
-		" " + sBold.Render("Label: ") + sYelB.Render(lab),
+		" " + sBold.Render("Label: ") + sBold.Render(lab),
 		"",
 		sDim.Render(fmt.Sprintf(" %-10s%5s%6s", "", "Tasks", "Subs")),
 		fmt.Sprintf(" %s%s%s", sGreen.Bold(true).Render(fmt.Sprintf("%-10s", "Open")), sBold.Render(fmt.Sprintf("%5d", c.openTasks)), sBold.Render(fmt.Sprintf("%6d", c.openSubs))),
-		fmt.Sprintf(" %s%s%s", sCyanB.Render(fmt.Sprintf("%-10s", "Completed")), sBold.Render(fmt.Sprintf("%5d", c.doneTasks)), sBold.Render(fmt.Sprintf("%6d", c.doneSubs))),
+		fmt.Sprintf(" %s%s%s", sBold.Render(fmt.Sprintf("%-10s", "Completed")), sBold.Render(fmt.Sprintf("%5d", c.doneTasks)), sBold.Render(fmt.Sprintf("%6d", c.doneSubs))),
 	}
 	return box("Task Counts", "", lines, w, h, false, true, nil)
 }
@@ -261,7 +261,7 @@ func (m *model) todayPanel(l layout) []string {
 		it := m.today[i]
 		glyph, gst, tag := "▶", sGreen, "Start"
 		if it.kind == "due" {
-			glyph, gst, tag = "■", sYel, "Due  "
+			glyph, gst, tag = "■", sBold, "Due  "
 			if it.overdue {
 				gst = sRed
 			}
@@ -313,7 +313,7 @@ type logLine struct {
 func (m *model) logLines(w int) []logLine {
 	var out []logLine
 	for i, e := range m.logs {
-		out = append(out, logLine{text: sYelB.Render(e.stamp), plain: e.stamp, entry: i, head: true})
+		out = append(out, logLine{text: sBold.Render(e.stamp), plain: e.stamp, entry: i, head: true})
 		for _, t := range wrapPlain(e.text, w-2) {
 			out = append(out, logLine{text: "  " + t, plain: "  " + t, entry: i})
 		}
@@ -361,7 +361,7 @@ func (m *model) logsPanel(l layout) []string {
 		case ln.head && focused && entry == m.lcur:
 			out = append(out, sBar.Render(fit("> "+ln.plain, iw)))
 		case ln.head && entry == m.lcur:
-			out = append(out, sYel.Render(">")+" "+ln.text)
+			out = append(out, sBold.Render(">")+" "+ln.text)
 		case ln.head:
 			out = append(out, "  "+ln.text)
 		default:

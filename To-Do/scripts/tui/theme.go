@@ -2,44 +2,56 @@ package main
 
 import (
 	"image/color"
+	"os"
+	"regexp"
+	"strconv"
 	"strings"
 
 	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/x/ansi"
 )
 
-// Only the terminal's own 16 ANSI colours are used, so the TUI follows the
-// colour theme of the terminal.
+// The TUI draws with the terminal's own default colours and its 16-colour
+// palette, so it follows the terminal theme. The only fixed colour is the
+// accent that marks focus (yellow by default). Change it with the
+// TODO_TUI_ACCENT variable: a hex colour like "#ff9e64" or a colour number.
 var (
-	cYellow color.Color = lipgloss.Color("3")
-	cWhite  color.Color = lipgloss.Color("7")
-	cGrey   color.Color = lipgloss.Color("8")
 	cRed    color.Color = lipgloss.Color("1")
 	cGreen  color.Color = lipgloss.Color("2")
-	cCyan   color.Color = lipgloss.Color("6")
-	cBlue   color.Color = lipgloss.Color("4")
-	cBlack  color.Color = lipgloss.Color("0")
-	cBright color.Color = lipgloss.Color("15")
+	cDark   color.Color = lipgloss.Color("#101010") // text on the accent colour
+	cAccent color.Color = accentColor()
 )
+
+var hexRe = regexp.MustCompile(`^#?[0-9a-fA-F]{6}$`)
+
+func accentColor() color.Color {
+	v := strings.TrimSpace(os.Getenv("TODO_TUI_ACCENT"))
+	if hexRe.MatchString(v) {
+		return lipgloss.Color("#" + strings.TrimPrefix(v, "#"))
+	}
+	if n, err := strconv.Atoi(v); err == nil && n >= 0 && n <= 255 {
+		return lipgloss.Color(v)
+	}
+	return lipgloss.Color("#FFD43B")
+}
 
 func fgc(c color.Color) lipgloss.Style { return lipgloss.NewStyle().Foreground(c) }
 
 var (
 	sPlain = lipgloss.NewStyle()
 	sBold  = lipgloss.NewStyle().Bold(true)
-	sDim   = fgc(cGrey)
-	sYel   = fgc(cYellow)
-	sYelB  = fgc(cYellow).Bold(true)
-	sCyan  = fgc(cCyan)
-	sCyanB = fgc(cCyan).Bold(true)
+	sUL    = lipgloss.NewStyle().Bold(true).Underline(true)
+	sDim   = lipgloss.NewStyle().Faint(true)
+	sAcc   = fgc(cAccent)
+	sAccB  = fgc(cAccent).Bold(true)
 	sRed   = fgc(cRed)
 	sRedB  = fgc(cRed).Bold(true)
 	sGreen = fgc(cGreen)
-	sBar   = lipgloss.NewStyle().Foreground(cBlack).Background(cCyan).Bold(true) // highlight bar
-	sTitle = lipgloss.NewStyle().Reverse(true)                                   // title bar
-	sH1    = lipgloss.NewStyle().Foreground(cBright).Background(cBlue).Bold(true)
-	sKey   = lipgloss.NewStyle().Foreground(cBlack).Background(cWhite) // key caps in hints
-	sBtnOn = lipgloss.NewStyle().Foreground(cBlack).Background(cYellow).Bold(true)
+	sBar   = lipgloss.NewStyle().Foreground(cDark).Background(cAccent).Bold(true) // cursor bar in a focused list
+	sTitle = lipgloss.NewStyle().Reverse(true).Bold(true)                         // title bar, function keys, selected day
+	sH1    = lipgloss.NewStyle().Reverse(true).Bold(true)                         // task title in Task Details
+	sKey   = lipgloss.NewStyle().Reverse(true)                                    // key caps in hints
+	sBtnOn = lipgloss.NewStyle().Foreground(cDark).Background(cAccent).Bold(true) // focused button
 )
 
 // fit cuts or pads s to exactly w columns.
@@ -89,19 +101,12 @@ type sbar struct{ total, visible, offset int }
 // box draws a retro panel: double border when focused, single otherwise,
 // title in the top border, optional footer in the bottom border.
 func box(title, footer string, lines []string, w, h int, focused, passive bool, sb *sbar) []string {
-	bc := cWhite
+	bs, ts := sPlain, sPlain
 	switch {
 	case focused:
-		bc = cYellow
+		bs, ts = sAcc, sAccB
 	case passive:
-		bc = cGrey
-	}
-	bs := fgc(bc)
-	ts := sPlain
-	if focused {
-		ts = sYelB
-	} else if passive {
-		ts = sDim
+		bs, ts = sDim, sDim
 	}
 	tl, hz, tr, vt, bl, br, lt, rt := "┌", "─", "┐", "│", "└", "┘", "┤", "├"
 	if focused {
@@ -125,9 +130,9 @@ func box(title, footer string, lines []string, w, h int, focused, passive bool, 
 		right[j] = bs.Render(vt)
 	}
 	if sb != nil && sb.total > sb.visible && ih >= 4 {
-		ac := cWhite
+		ac := sPlain
 		if focused {
-			ac = cYellow
+			ac = sAcc
 		}
 		track := ih - 2
 		thumb := maxInt(1, track*sb.visible/sb.total)
@@ -136,11 +141,11 @@ func box(title, footer string, lines []string, w, h int, focused, passive bool, 
 		if maxOff > 0 {
 			top0 = (track - thumb) * clamp(sb.offset, 0, maxOff) / maxOff
 		}
-		right[0] = fgc(ac).Render("▲")
-		right[ih-1] = fgc(ac).Render("▼")
+		right[0] = ac.Render("▲")
+		right[ih-1] = ac.Render("▼")
 		for j := 0; j < track; j++ {
 			if j >= top0 && j < top0+thumb {
-				right[1+j] = fgc(ac).Render("█")
+				right[1+j] = ac.Render("█")
 			} else {
 				right[1+j] = sDim.Render("░")
 			}
@@ -198,7 +203,7 @@ func listRow(w int, marker string, segs []seg, right string, rightSt lipgloss.St
 	pad := strings.Repeat(" ", maxInt(avail-ansi.StringWidth(l), 0)+boolInt(right != ""))
 	mk := marker + " "
 	if selected {
-		mk = sYelB.Render(marker) + " "
+		mk = sBold.Render(marker) + " "
 		var b strings.Builder
 		for _, sg := range segs { // keep the colours, just make the selected row bold
 			b.WriteString(sg.st.Bold(true).Render(sg.s))

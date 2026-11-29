@@ -11,7 +11,6 @@ import (
 	"github.com/charmbracelet/x/ansi"
 )
 
-const version = "1.0.0"
 
 type panel int
 
@@ -551,7 +550,7 @@ func (m *model) titleBar() string {
 		}
 		crumb += " › " + m.sel.title
 	}
-	left := " To-Do " + version + " │ " + crumb
+	left := " To-Do │ " + crumb
 	clock := time.Now().Format("Mon 02 Jan  15:04") + " "
 	gap := maxInt(m.width-ansi.StringWidth(left)-ansi.StringWidth(clock), 1)
 	return sTitle.Render(fit(left+strings.Repeat(" ", gap)+clock, m.width))
@@ -567,27 +566,35 @@ func (m *model) statusLine() string {
 	return fit(" "+sGreen.Render("Ready")+sDim.Render(" · "+m.workDir), m.width)
 }
 
-var fkeyLabels = []string{"Add", "Sub", "Log", "Done", "Cancel", "Delete", "Upcoming", "Reload", "Help", "Quit"}
+var fkeyLabels = []string{"Add", "Sub", "Log", "Done", "Cancel", "Delete", "Agenda", "Reload", "Help", "Quit"}
 
+// fkeyBar draws F1..F10 spread evenly over the whole width.
 func (m *model) fkeyBar() string {
 	y := m.usableH() - 1
+	n := len(fkeyLabels)
+	base, extra := m.width/n, m.width%n
 	var b strings.Builder
 	x := 0
 	for i, lb := range fkeyLabels {
-		n := i + 1
-		num := fmt.Sprint(n)
-		cell := sBold.Render(num) + sBar.Render(fit(lb, 8))
-		w := len(num) + 8
-		b.WriteString(cell + "  ")
-		nn := n
-		m.addHit(x, y, w, 1, func(m *model) tea.Cmd {
+		cw := base
+		if i < extra {
+			cw++
+		}
+		num := fmt.Sprintf("F%d", i+1)
+		gap := 1
+		if i == n-1 {
+			gap = 0
+		}
+		b.WriteString(sBold.Render(num) + sTitle.Render(fit(lb, maxInt(cw-len(num)-gap, 1))) + strings.Repeat(" ", gap))
+		nn := i + 1
+		m.addHit(x, y, cw, 1, func(m *model) tea.Cmd {
 			if nn == 10 {
 				m.quitting = true
 				return tea.Quit
 			}
 			return m.fkey(nn)
 		})
-		x += w + 2
+		x += cw
 	}
 	return fit(b.String(), m.width)
 }
