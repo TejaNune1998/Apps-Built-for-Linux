@@ -1,8 +1,8 @@
 [Unit]
-Description=Run Take a Short Break every @Interval@ minutes after boot
+Description=Run Take a Short Break every @Interval@ minutes while unlocked
 
 [Timer]
-OnBootSec=@Interval@min
+OnActiveSec=@Interval@min
 OnUnitActiveSec=@Interval@min
 
 [Install]

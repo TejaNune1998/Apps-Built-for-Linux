@@ -88,18 +88,22 @@ setup() {
 	cp -ap $install_dir/scripts/short-break/systemd/take-a-short-break.timer $HOME/.config/systemd/user/
 	cp -ap $install_dir/scripts/meal-break/systemd/take-a-meal-break.service $HOME/.config/systemd/user/
 	cp -ap $install_dir/scripts/meal-break/systemd/take-a-meal-break.timer $HOME/.config/systemd/user/
+	cp -ap $install_dir/scripts/short-break/systemd/take-a-break-lock-monitor.service $HOME/.config/systemd/user/
 
 	systemctl --user daemon-reload
-	systemctl --user enable --now take-a-short-break.timer take-a-meal-break.timer
+	# The lock monitor starts/stops the short-break timer based on session state.
+	systemctl --user enable --now take-a-break-lock-monitor.service
+	systemctl --user enable --now take-a-meal-break.timer
 
 }
 
 uninstall() {
 		echo 'Stopping, disabling and removing the enable symlink'
-		systemctl --user disable --now take-a-short-break.timer take-a-meal-break.timer
+		systemctl --user disable --now take-a-break-lock-monitor.service take-a-short-break.timer take-a-meal-break.timer
 		echo 'Deleting the installed and systemd files'
 		rm ~/.config/systemd/user/take-a-short-break.{service,timer}
 		rm ~/.config/systemd/user/take-a-meal-break.{service,timer}
+		rm -f ~/.config/systemd/user/take-a-break-lock-monitor.service
 		rm -rf ~/.Take-a-Break
 
 		echo 'Making systemd forget them'
@@ -148,7 +152,7 @@ then
 	elif [ "$response" == "modify" ] || [ "$response" == "m" ]
 	then
 		echo 'Stopping, disabling and removing the enable symlink'
-		systemctl --user disable --now take-a-short-break.timer take-a-meal-break.timer
+		systemctl --user disable --now take-a-break-lock-monitor.service take-a-short-break.timer take-a-meal-break.timer
 
 		restore_files
 		setup

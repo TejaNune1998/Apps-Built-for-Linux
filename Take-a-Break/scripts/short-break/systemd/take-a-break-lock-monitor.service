@@ -1,0 +1,12 @@
+[Unit]
+Description=Take-a-Break session lock monitor
+After=default.target
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/bash %h/.Take-a-Break/scripts/short-break/unlock-monitor.sh
+Restart=always
+RestartSec=2
+
+[Install]
+WantedBy=default.target
