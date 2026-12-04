@@ -1,8 +1,10 @@
 # Take-a-Break
 
+> Currently works only on Omarchy
+
 A small Linux utility that reminds you to take short breaks and regular meal breaks.
 
-Take a Break runs in the background using **systemd user timers**. When a reminder is due, it opens a terminal dialog. You can lock your screen, or postpone/close the reminder.
+In the background using **systemd user timers**. When a reminder is due, it opens a terminal dialog. You can lock your screen, or postpone/close the reminder.
 
 ## What it does
 
@@ -25,7 +27,7 @@ Take a Break is designed for an Omarchy/Hyprland desktop.
 - Hyprland (`hyprctl`)
 - `xdg-terminal-exec`
 - Omarchy's `omarchy system lock` command
-- Gum (optional; used to improve the dialog appearance)
+- Gum (dialog appearance)
 
 The setup script also uses standard Linux utilities such as `date`, `awk`, `sed`, `cp` and `systemctl`.
 

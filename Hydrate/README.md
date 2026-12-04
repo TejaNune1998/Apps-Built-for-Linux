@@ -1,7 +1,5 @@
 # 🥤 Hydrate — Water Reminder & Intake Tracker 
 
-> _Vibe-coded water reminder and intake tracker for Linux desktops._
-
 Hydrate is a small Linux desktop app that helps you record how much water you drink and reminds you when it is time for another drink.
 
 You can use it from your desktop panel, from the terminal (CLI), or both. Your settings and drinking history are stored locally on your computer.
