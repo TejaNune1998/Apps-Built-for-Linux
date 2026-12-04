@@ -4,6 +4,15 @@ work_dir=$PWD
 install_dir=$HOME/.Take-a-Break
 systemd_flg=`ls -l $HOME/.config/systemd/user/take-a-short-break.{service,timer} 2>/dev/null |wc -l` 
 
+install_dependencies() {
+	if ! command -v gum >/dev/null 2>&1 
+	then
+    		echo "Installing Dependencies...."
+		pacman -S --needed --noconfirm gum
+
+    	exit 1
+fi
+}
 ask_time() {
 	local ans out
 	while true
@@ -20,28 +29,15 @@ ask_time() {
 
 setup() {
 
-	read -p "What is your Favorite Beverage ? [Coffee/Tea]" bev
+	bev=$(gum choose --limit=1 "Coffee" "Tea" --header "What is your Favorite Beverage?")
 	d_bev=`echo "${bev,,}"`
 	
-	if [[ -z "$d_bev" ]]
-	then
-		echo 'Please enter either coffee or tea'
-		sleep 2s
-		exit 1
-	else
-		if [ "$d_bev" != "coffee" ] && [ "$d_bev" != "tea" ]
-		then
-        		echo 'Please enter either coffee or tea'
-        		sleep 2s
-        		exit 1
-		else
-        		cp -ap $install_dir/assets/${d_bev}-ascii.txt $install_dir/assets/ascii.txt
-		fi
-	fi
+       	cp -ap $install_dir/assets/${d_bev}-ascii.txt $install_dir/assets/ascii.txt
 
 	while true
 	do
-		read -p "Break Interval [in Xhrs:Ymins e.g. 01:30 or 03:00] " int
+		int=$(gum input --header "Break Interval" --placeholder "in Xhrs:Ymins e.g. 01:30 or 03:00")
+		
 		if [[ $int =~ ^[0-9]{1,2}:[0-5][0-9]$ ]]
 		then
 			d_int=`echo "$int" | awk -F: '{print $1*60 + $2}'`
@@ -53,7 +49,7 @@ setup() {
 	sed -i "s|@Interval@|$d_int|g" $install_dir/scripts/short-break/systemd/take-a-short-break.service
 	sed -i "s|@Interval@|$d_int|g" $install_dir/scripts/short-break/systemd/take-a-short-break.timer
 
-	d_bf_time=`ask_time "What is your breakfast time ? [either in 12/24 hour format e.g. 09:00 AM or 09:00] "`
+	d_bf_time=$(gum input --header "What is your Breakfast time ?" --placeholder "either in 12/24 hour format e.g. 09:00 AM or 09:00")
 	before_d_bf_time=`date -d "$d_bf_time 1 hour ago" +%H%M`
 	after_d_bf_time=`date -d "$d_bf_time 1hour" +%H%M`
 	d_bf_hour=`echo $d_bf_time | awk -F":" '{print $1}'`
@@ -63,7 +59,7 @@ setup() {
 	sed -i "s|@Breakfast@|$d_bf_time|g" $install_dir/scripts/meal-break/systemd/take-a-meal-break.timer
 	sed -i "s|@BreakfastHour@|$d_bf_hour|g" $install_dir/scripts/meal-break/take-a-meal-break.sh
 
-	d_l_time=`ask_time "What is your lunch time ? [either in 12/24 hour format e.g. 01:00 PM or 13:00] "`
+	d_l_time=$(gum input --header "What is your lunch time ?" --placeholder "either in 12/24 hour format e.g. 01:00 PM or 13:00")
 	d_l_hour=`echo $d_l_time | awk -F":" '{print $1}'`
 
 	before_d_l_time=`date -d "$d_l_time 1 hour ago" +%H%M`
@@ -73,7 +69,7 @@ setup() {
 	sed -i "s|@Lunch@|$d_l_time|g" $install_dir/scripts/meal-break/systemd/take-a-meal-break.timer
 	sed -i "s|@LunchHour@|$d_l_hour|g" $install_dir/scripts/meal-break/take-a-meal-break.sh
 
-	d_d_time=`ask_time "What is your dinner time ? [either in 12/24 hour format e.g. 08:00 PM or 20:00] "`
+	d_d_time=$(gum input --header "What is your dinner time ?" --placeholder "either in 12/24 hour format e.g. 08:00 PM or 20:00")
 	before_d_d_time=`date -d "$d_d_time 1 hour ago" +%H%M`
 	after_d_d_time=`date -d "$d_d_time 1hour" +%H%M`
 	d_d_hour=`echo $d_d_time | awk -F":" '{print $1}'`
@@ -141,8 +137,7 @@ restore_files() {
 if [ -d $install_dir ] && [ $systemd_flg != 0 ]
 then
 	echo 'Take-a-Break already exists. Skipping installation...'
-	read -p "Do you want to modify or uninstall ? [modify/m uninstall/u]" response
-
+	response=$(gum choose --limit=1 "Modify" "Uninstall" --header "Do you want to modify or uninstall ?")
 	tmp=`echo "${response,,}"`
 	response=$tmp
 	
