@@ -1,0 +1,97 @@
+
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 480">
+  <defs>
+    <linearGradient id="water" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#A9F5FA"/>
+      <stop offset="55%" stop-color="#56CFF0"/>
+      <stop offset="100%" stop-color="#269FE5"/>
+    </linearGradient>
+    <linearGradient id="glass" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity=".65"/>
+      <stop offset="50%" stop-color="#B9EFFF" stop-opacity=".08"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity=".65"/>
+    </linearGradient>
+    <clipPath id="inside">
+      <path d="M85 62 L475 62 L437 432 Q280 466 123 432Z"/>
+    </clipPath>
+  </defs>
+
+  <rect width="560" height="480" fill="#0B1726"/>
+
+  <!-- Water body -->
+  <g clip-path="url(#inside)">
+    <path d="
+      M85 228
+      Q145 205 205 221
+      Q245 229 280 244
+      Q330 263 380 239
+      Q430 216 475 229
+      L450 465 L110 465 Z"
+      fill="url(#water)"/>
+
+    <!-- Water surface -->
+    <path d="
+      M85 228
+      Q145 205 205 221
+      Q245 229 280 244
+      Q330 263 380 239
+      Q430 216 475 229"
+      fill="none"
+      stroke="#D9FFFF"
+      stroke-width="8"
+      stroke-linecap="round"/>
+
+    <!-- Bubbles -->
+    <g fill="#DDFBFF" opacity=".95">
+      <circle cx="177" cy="317" r="10"/>
+      <circle cx="312" cy="351" r="14"/>
+      <circle cx="364" cy="284" r="8"/>
+      <circle cx="236" cy="402" r="9"/>
+    </g>
+  </g>
+
+  <!-- Glass body -->
+  <path d="
+    M75 55
+    L115 436
+    Q280 478 445 436
+    L485 55"
+    fill="url(#glass)"
+    stroke="#E8FAFF"
+    stroke-width="13"
+    stroke-linejoin="round"/>
+
+  <!-- Top rim -->
+  <ellipse cx="280" cy="55" rx="205" ry="36"
+    fill="#263B49"
+    stroke="#E8FCFF"
+    stroke-width="14"/>
+
+  <!-- Inner rim -->
+  <ellipse cx="280" cy="55" rx="185" ry="24"
+    fill="none"
+    stroke="#9AB8C5"
+    stroke-width="3"
+    opacity=".4"/>
+
+  <!-- Glass reflections -->
+  <path d="M116 106 L145 403"
+    stroke="#FFFFFF"
+    stroke-width="16"
+    stroke-linecap="round"
+    opacity=".7"/>
+
+  <path d="M392 110 L369 397"
+    stroke="#8CE9FA"
+    stroke-width="9"
+    stroke-linecap="round"
+    opacity=".65"/>
+
+  <!-- Glass base reflection -->
+  <path d="M126 444 Q280 478 434 444"
+    fill="none"
+    stroke="#FFFFFF"
+    stroke-width="7"
+    opacity=".8"/>
+</svg>
+

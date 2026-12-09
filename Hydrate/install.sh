@@ -10,6 +10,7 @@ UNITS="$HOME/.config/systemd/user"
 CDIR="$HOME/.config/hydrate"
 SDIR="${XDG_STATE_HOME:-$HOME/.local/state}/hydrate"
 APPS="$HOME/.local/share/applications"
+ICON_DIR="$HOME/.local/share/icons"
 AUTOSTART="$HOME/.config/autostart"
 WDIR="$HOME/.config/waybar"
 WMOD="$WDIR/hydrate.jsonc"
@@ -191,7 +192,15 @@ do_install() {
   fi
 
   # 4. app launcher entry
-  printf '[Desktop Entry]\nType=Application\nName=Hydrate\nComment=Water intake tracker\nExec=%s panel\nIcon=weather-showers\nCategories=Utility;\n' "$BIN/hydrate" > "$APPS/hydrate.desktop"
+  mkdir -p "$ICON_DIR"
+  if [[ -f "$ROOT/images/logo.svg" ]]; then
+    install -Dm644 "$ROOT/images/logo.svg" "$ICON_DIR/hydrate.svg"
+    APP_ICON="$ICON_DIR/hydrate.svg"
+  else
+    echo "launcher icon not found: $ROOT/images/logo.svg (using default icon)"
+    APP_ICON="weather-showers"
+  fi
+  printf '[Desktop Entry]\nType=Application\nName=Hydrate\nComment=Water intake tracker\nExec=%s panel\nIcon=%s\nCategories=Utility;\n' "$BIN/hydrate" "$APP_ICON" > "$APPS/hydrate.desktop"
 
   # 5. Omarchy Quickshell plugin
   if [[ "$qsf" != 0 ]] && has_qs; then
