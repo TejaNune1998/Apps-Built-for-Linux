@@ -30,6 +30,13 @@ func main() {
 		fmt.Println("Marked as completed:", os.Args[2])
 		return
 	}
+	if len(os.Args) == 3 && os.Args[1] == "--today" {
+		if err := runToday(os.Args[2]); err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(1)
+		}
+		return
+	}
 	alt := true // alternate screen keeps mouse clicks exactly on the cells
 	dir := ""
 	for _, a := range os.Args[1:] {

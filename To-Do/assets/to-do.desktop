@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=To-Do
+GenericName=Task Manager
+Comment=Tasks, work logs and reminders
+Exec="@INSTALL_DIR@/scripts/to-do-launch.sh"
+Icon=to-do
+Terminal=false
+Categories=Office;ProjectManagement;
+Keywords=todo;tasks;reminders;work log;
+StartupNotify=false

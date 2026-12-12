@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "id": "todo",
+  "name": "To-Do",
+  "version": "1.0.0",
+  "author": "Teja",
+  "license": "MIT",
+  "description": "Today's start and due tasks",
+  "kinds": [
+    "bar-widget"
+  ],
+  "entryPoints": {
+    "barWidget": "BarWidget.qml"
+  },
+  "barWidget": {
+    "displayName": "To-Do",
+    "category": "Productivity",
+    "allowMultiple": false,
+    "defaultSection": "right"
+  }
+}

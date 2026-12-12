@@ -83,6 +83,73 @@ setup() {
 	systemctl --user is-enabled to-do.timer
 	echo 'alias to-do="$HOME/.To-Do/scripts/to-do.sh"' >> ~/.bashrc
 	source ~/.bashrc
+
+	install_launcher
+	install_bar_plugin
+}
+
+# To-Do in the app launcher: a desktop entry that opens the TUI, plus the app icon.
+install_launcher() {
+	local apps="$HOME/.local/share/applications"
+	local icons="$HOME/.local/share/icons/hicolor"
+	local f size
+
+	chmod +x "$install_dir/scripts/to-do-launch.sh"
+	mkdir -p "$apps" "$icons/scalable/apps"
+
+	for f in "$install_dir"/assets/icons/to-do-*.png
+	do
+		size=${f##*/to-do-}
+		size=${size%.png}
+		mkdir -p "$icons/${size}x${size}/apps"
+		cp "$f" "$icons/${size}x${size}/apps/to-do.png"
+	done
+	cp "$install_dir/assets/icons/to-do.svg" "$icons/scalable/apps/to-do.svg"
+
+	sed "s|@INSTALL_DIR@|$install_dir|g" "$install_dir/assets/to-do.desktop" > "$apps/to-do.desktop"
+	update-desktop-database "$apps" 2>/dev/null
+	echo "To-Do added to the app launcher."
+}
+
+# To-Do in the Omarchy menu bar: the icon with the list of today's tasks.
+install_bar_plugin() {
+	local pdir="$HOME/.config/omarchy/plugins/todo"
+
+	if ! command -v omarchy >/dev/null 2>&1
+	then
+		echo "Omarchy not found, skipping the menu bar panel."
+		return 0
+	fi
+
+	omarchy plugin disable todo >/dev/null 2>&1
+	rm -rf "$pdir"
+	mkdir -p "$pdir"
+	cp -r "$install_dir/omarchy/." "$pdir/"
+	command -v omarchy-shell >/dev/null 2>&1 && omarchy-shell shell rescanPlugins >/dev/null 2>&1
+	omarchy plugin validate "$pdir" || echo "Menu bar plugin: validation reported a problem (see above)"
+	omarchy plugin enable todo right || echo "Menu bar plugin: run manually:  omarchy plugin enable todo right"
+	omarchy-restart-shell >/dev/null 2>&1 || omarchy restart shell >/dev/null 2>&1
+	echo "To-Do added to the menu bar."
+}
+
+delete_integration() {
+	local size
+
+	echo 'Removing the app launcher entry, icons and menu bar panel'
+	rm -f "$HOME/.local/share/applications/to-do.desktop"
+	rm -f "$HOME/.local/share/icons/hicolor/scalable/apps/to-do.svg"
+	for size in 16 22 24 32 48 64 96 128 256 512
+	do
+		rm -f "$HOME/.local/share/icons/hicolor/${size}x${size}/apps/to-do.png"
+	done
+	update-desktop-database "$HOME/.local/share/applications" 2>/dev/null
+
+	if command -v omarchy >/dev/null 2>&1 && [[ -d "$HOME/.config/omarchy/plugins/todo" ]]
+	then
+		omarchy plugin disable todo >/dev/null 2>&1
+		rm -rf "$HOME/.config/omarchy/plugins/todo"
+		omarchy-restart-shell >/dev/null 2>&1 || omarchy restart shell >/dev/null 2>&1
+	fi
 }
 
 delete_install_dir() {
@@ -123,6 +190,7 @@ case "${1:-}" in
         ;;
     --remove-systemctl)
         delete_install_dir
+	delete_integration
 	delete_systemd
         ;;
     *)

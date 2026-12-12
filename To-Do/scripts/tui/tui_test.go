@@ -1,6 +1,7 @@
 package main
 
 import (
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"strings"
@@ -699,5 +700,58 @@ func TestCompleteTaskHeadless(t *testing.T) {
 	}
 	if completeTask(filepath.Join(lab, "DONE_Weekly")) == nil {
 		t.Error("an already closed task must be an error")
+	}
+}
+
+func TestTodayFeed(t *testing.T) {
+	dir := t.TempDir()
+	work := filepath.Join(dir, "Work")
+	pers := filepath.Join(dir, "Personal")
+	_ = os.MkdirAll(work, 0755)
+	_ = os.MkdirAll(pers, 0755)
+	now := time.Date(2026, 11, 28, 12, 0, 0, 0, time.Local)
+	at := func(h, m, d int) string { return time.Date(2026, 11, 28+d, h, m, 0, 0, time.Local).Format(tl) }
+	mk := func(parent, title, start, due string) string {
+		if err := createEntity(parent, title, "d", start, due, "High", "Todo", "", nil); err != nil {
+			t.Fatal(err)
+		}
+		return filepath.Join(parent, folderName(title))
+	}
+	mk(work, "Renew SSL", at(6, 0, -1), at(8, 0, 0)) // due earlier today: overdue
+	rep := mk(work, "Weekly report", at(9, 0, 0), at(17, 30, 0))
+	mk(rep, "Draft slides", at(14, 0, 0), at(9, 0, 3)) // sub-task starting today
+	mk(pers, "Later", at(9, 0, 1), at(9, 0, 2))        // nothing today
+	closed := mk(pers, "Finished", at(9, 0, 0), at(11, 0, 0))
+	if err := closeEntity(closed, "DONE", "Completed", "No", ""); err != nil {
+		t.Fatal(err)
+	}
+	f := buildToday(dir, now)
+	if f.Date != "2026-11-28" || f.DayLabel != "Sat 28 Nov" || f.Updated != "12:00" {
+		t.Errorf("header %+v", f)
+	}
+	if f.Starting != 2 || f.Due != 2 || f.Overdue != 1 || len(f.Items) != 4 {
+		t.Fatalf("counts %+v", f)
+	}
+	var times []string
+	for _, it := range f.Items {
+		times = append(times, it.Time+"/"+it.Kind)
+	}
+	if strings.Join(times, " ") != "08:00/due 09:00/start 14:00/start 17:30/due" {
+		t.Errorf("order %v", times)
+	}
+	sub := f.Items[2]
+	if !sub.Sub || sub.Parent != "Weekly report" || sub.Label != "Work" || sub.Title != "Draft slides" {
+		t.Errorf("sub-task item %+v", sub)
+	}
+	if !f.Items[0].Overdue || f.Items[3].Overdue {
+		t.Error("overdue flags")
+	}
+	b, err := json.Marshal(f)
+	if err != nil || !strings.Contains(string(b), `"items":[{`) {
+		t.Errorf("json %s %v", b, err)
+	}
+	empty := buildToday(t.TempDir(), now)
+	if eb, _ := json.Marshal(empty); !strings.Contains(string(eb), `"items":[]`) {
+		t.Errorf("an empty day must give an empty list, got %s", eb)
 	}
 }

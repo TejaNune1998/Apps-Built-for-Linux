@@ -12,8 +12,12 @@ case "${1:-}" in
         "$install_dir/scripts/tui/to-do-tui" "$data_dir"
         ;;
 
+    --today)
+        "$install_dir/scripts/tui/to-do-tui" --today "$data_dir"
+        ;;
+
     -h|--help)
-        printf -- "--cli for Command Line Interface\n\n--tui for Terminal User Interface\n"
+        printf -- "--cli for Command Line Interface\n\n--tui for Terminal User Interface\n\n--today for today's tasks as JSON (used by the menu bar panel)\n"
         ;;
 
     -v|--version)

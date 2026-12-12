@@ -11,6 +11,7 @@ import (
 	"github.com/charmbracelet/x/ansi"
 )
 
+const version = "1.0.0"
 
 type panel int
 
@@ -550,7 +551,7 @@ func (m *model) titleBar() string {
 		}
 		crumb += " › " + m.sel.title
 	}
-	left := " To-Do │ " + crumb
+	left := " To-Do " + version + " │ " + crumb
 	clock := time.Now().Format("Mon 02 Jan  15:04") + " "
 	gap := maxInt(m.width-ansi.StringWidth(left)-ansi.StringWidth(clock), 1)
 	return sTitle.Render(fit(left+strings.Repeat(" ", gap)+clock, m.width))
